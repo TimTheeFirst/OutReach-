@@ -245,7 +245,7 @@
   <div class="cn" id="cel-next"></div>
 </div>
 
-<div class="sync-chip" id="sync-chip"><span class="sd"></span><span id="sync-text">Connecting…</span></div>
+<div class="sync-chip" id="sync-chip"><span class="sd"></span><span id="sync-text">v1B-gold · Connecting…</span></div>
 
 <script>
 /* ================= CONFIG ================= */
@@ -338,7 +338,7 @@ function render(prev){
   const col=statusColor(pct); const root=document.documentElement.style;
   root.setProperty("--status",col.c); root.setProperty("--status-glow",col.glow); root.setProperty("--status-soft",col.soft);
 
-  const victory = (actual>=goal) || FORCE_VICTORY;
+  const victory = (actual>=goal-1) || FORCE_VICTORY;
   const shown = victory ? Math.max(actual/goal*100, 100) : pct;   // above 100% once the goal is passed
   animateTo(document.getElementById("pct-num"), Math.min((prev||0)/goal*100, shown), shown, 1600, v=>v.toFixed(2));
   document.getElementById("panel-pct").textContent=shown.toFixed(2)+"%";
@@ -372,7 +372,7 @@ function render(prev){
 const TROPHY='<svg class="tro" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v3a6 6 0 0 1-12 0V4Z" stroke="#30d158" stroke-width="1.8" fill="rgba(48,209,88,0.18)"/><path d="M6 5H3.5v1.5A3 3 0 0 0 6 9.4M18 5h2.5v1.5A3 3 0 0 1 18 9.4" stroke="#30d158" stroke-width="1.8"/><path d="M12 13v3m-3 4h6m-5 0 .6-4h2.8l.6 4" stroke="#30d158" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 function updateGoals(){
   const total=Math.floor(goal/STEP);
-  const count=Math.floor(actual/STEP);                 // keeps counting past the target: 1.05B, 1.1B ...
+  const count=Math.floor((actual+1)/STEP);             // keeps counting past the target: 1.05B, 1.1B ...
   document.getElementById("goal-count").textContent = count<=total ? count+" / "+total : total+" / "+total+" +"+(count-total);
 
   // achieved badges (latest 5, with dates from sheet columns date50, date100 ...)
@@ -573,7 +573,7 @@ let lastSnap="";
 function apply(row){
   const a=num(row.actual);
   if(isNaN(a)){ setStatus("err","Can't read the 'actual' cell"); return; }
-  setStatus("ok","Live · "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
+  setStatus("ok","Live · v1B-gold · "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
   const t=num(row.target);
   const newGoal=(!isNaN(t)&&t>0)?t:DEFAULT_GOAL;
   const newVals={oct:num(row.oct),nov:num(row.nov),dec:num(row.dec),today:num(row.last24h),thisweek:num(row.thisweek),lastweek:num(row.lastweek)};
