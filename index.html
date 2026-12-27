@@ -125,6 +125,42 @@
   .confetti{position:fixed;top:-20px;width:11px;height:15px;z-index:40;opacity:0;}
   @keyframes fall{0%{opacity:1;transform:translate(0,-20px) rotate(0);}100%{opacity:0;transform:translate(var(--dx,0),105vh) rotate(680deg);}}
   @media (prefers-reduced-motion: reduce){.orbiter,.planet .chip{animation:none!important;}}
+
+  /* ===== 1 BILLION VICTORY MODE ===== */
+  #money{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:none;display:none;}
+  body.victory #money{display:block;}
+  .stage{position:relative;z-index:2;}
+  body.victory{--status:#FFD34E;--status-glow:rgba(255,211,78,0.55);--status-soft:rgba(255,200,60,0.18);--ring:rgba(255,211,78,0.10);}
+  body.victory::before{background:
+    radial-gradient(70% 55% at 50% 30%, rgba(255,200,60,0.22), transparent 65%),
+    radial-gradient(60% 50% at 85% 5%, rgba(255,170,0,0.18), transparent 60%),
+    radial-gradient(80% 60% at 50% 115%, rgba(255,190,40,0.18), transparent 60%),
+    #0d0a03;}
+  body.victory .kicker{color:#FFD34E;}
+  body.victory .pct-big .n, body.victory .pct-big .s{
+    background:linear-gradient(100deg,#a8740a 0%,#FFD34E 25%,#fff7cf 45%,#FFD34E 60%,#a8740a 100%);
+    background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:none;filter:drop-shadow(0 0 40px rgba(255,211,78,0.45));animation:shimmer 3.2s linear infinite;}
+  @keyframes shimmer{from{background-position:100% 0;}to{background-position:-150% 0;}}
+  body.victory .complete{color:#ffe08a;animation:glowPulse 2.4s ease-in-out infinite;}
+  @keyframes glowPulse{0%,100%{text-shadow:0 0 0 rgba(255,211,78,0);}50%{text-shadow:0 0 28px rgba(255,211,78,0.75);}}
+  body.victory .panel, body.victory .card{background:#171103;border-color:rgba(255,211,78,0.32);backdrop-filter:none;}
+  body.victory .card.month, body.victory .card.month.current{background:linear-gradient(rgba(255,200,60,0.10),rgba(255,200,60,0.10)),#171103;border-color:rgba(255,211,78,0.5);opacity:1;}
+  body.victory .countdown-pill, body.victory .live-pill, body.victory .sync-chip{background:#141003;}
+  /* dark glow behind the big number so it always reads clearly in front of the money */
+  .kicker,.road,.complete{position:relative;z-index:1;}
+  body.victory .orbit-wrap::before{content:"";position:absolute;left:50%;top:50%;width:170%;height:230%;transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side, rgba(13,10,3,0.94), rgba(13,10,3,0.75) 55%, rgba(13,10,3,0) 100%);z-index:0;pointer-events:none;}
+  body.victory .card .lbl .tag{color:#FFD34E;}
+  body.victory .card .v .sar{color:#e8c25a;}
+  body.victory .amount-line .amt{color:#fff3c4;}
+  body.victory .track .fill{background:linear-gradient(90deg,#a8740a,#FFD34E,#fff3c4,#FFD34E,#a8740a);background-size:200% 100%;animation:shimmer 2.5s linear infinite;}
+  body.victory .badge{background:linear-gradient(rgba(255,211,78,0.16),rgba(255,211,78,0.16)),#171103;border-color:rgba(255,211,78,0.45);color:#ffe9a8;}
+  body.victory .badge svg.tro path{stroke:#FFD34E;}
+  body.victory .next-goal{border-style:solid;border-color:rgba(255,211,78,0.75);background:linear-gradient(rgba(255,211,78,0.16),rgba(255,211,78,0.16)),#171103;color:#ffe08a;}
+  body.victory .orbit{border-color:rgba(255,211,78,0.2);}
+  body.victory .planet .chip{border-color:rgba(255,211,78,0.5);color:#ffe08a;background:rgba(255,211,78,0.12);}
+  body.victory .live-pill .d{background:#FFD34E;box-shadow:0 0 10px rgba(255,211,78,0.8);}
 </style>
 </head>
 <body>
@@ -142,6 +178,7 @@
 </svg>
 
 <div class="rings" id="rings"></div>
+<canvas id="money"></canvas>
 
 <div class="top">
   <div class="countdown-pill">
@@ -155,8 +192,8 @@
 </div>
 
 <div class="stage">
-  <div class="kicker">✦ The Road to <svg class="sar"><use href="#sar-sign"/></svg> 1 Billion</div>
-  <div class="road">Q4 · Momentum Building</div>
+  <div class="kicker" id="kicker">✦ The Road to <svg class="sar"><use href="#sar-sign"/></svg> 1 Billion</div>
+  <div class="road" id="road">Q4 · Momentum Building</div>
 
   <div class="orbit-wrap" id="orbit-wrap">
     <div class="orbit" id="orbit1"></div>
@@ -164,7 +201,7 @@
     <div class="pct-big" id="pct-big"><span class="n" id="pct-num">0.00</span><span class="s">%</span></div>
   </div>
 
-  <div class="complete">COMPLETE<span class="ar">نحو هدف المليار</span></div>
+  <div class="complete" id="complete">COMPLETE<span class="ar">نحو هدف المليار</span></div>
 
   <div class="front">
     <div class="panel">
@@ -208,7 +245,7 @@
   <div class="cn" id="cel-next"></div>
 </div>
 
-<div class="sync-chip" id="sync-chip"><span class="sd"></span><span id="sync-text">Connecting…</span></div>
+<div class="sync-chip" id="sync-chip"><span class="sd"></span><span id="sync-text">v1B-gold · Connecting…</span></div>
 
 <script>
 /* ================= CONFIG ================= */
@@ -227,7 +264,7 @@ let vals={oct:null,nov:null,dec:null,today:null,thisweek:null,lastweek:null};
 /* ---------- helpers ---------- */
 function trim(n){ return (Math.round(n*10)/10).toFixed(1).replace(/\.0$/,""); }
 function fmtM(v){ if(v>=1e9)return trim(v/1e9)+"B"; if(v>=1e6)return trim(v/1e6)+"M"; if(v>=1e3)return trim(v/1e3)+"K"; return String(Math.round(v)); }
-function goalLbl(v){ return v>=1e9 ? (v/1e9)+"B" : (v/1e6)+"M"; }
+function goalLbl(v){ return v>=1e9 ? (Math.round(v/1e7)/100)+"B" : Math.round(v/1e6)+"M"; }
 function groupInt(n){ return Math.round(n).toLocaleString("en-US"); }
 function num(v){ if(v==null) return NaN; const s=String(v).replace(/[^0-9.]/g,""); return s===""?NaN:parseFloat(s); }
 function money(v){ return SAR+'<span>'+fmtM(v)+'</span>'; }
@@ -301,8 +338,11 @@ function render(prev){
   const col=statusColor(pct); const root=document.documentElement.style;
   root.setProperty("--status",col.c); root.setProperty("--status-glow",col.glow); root.setProperty("--status-soft",col.soft);
 
-  animateTo(document.getElementById("pct-num"), Math.min((prev||0)/goal*100,100), pct, 1600, v=>v.toFixed(2));
-  document.getElementById("panel-pct").textContent=pct.toFixed(2)+"%";
+  const victory = (actual>=goal-1) || FORCE_VICTORY;
+  const shown = victory ? Math.max(actual/goal*100, 100) : pct;   // above 100% once the goal is passed
+  animateTo(document.getElementById("pct-num"), Math.min((prev||0)/goal*100, shown), shown, 1600, v=>v.toFixed(2));
+  document.getElementById("panel-pct").textContent=shown.toFixed(2)+"%";
+  setVictory(victory);
   animateTo(document.getElementById("amount"), prev||0, actual, 1600, v=>groupInt(v));
   requestAnimationFrame(()=>{ document.getElementById("fill").style.width=pct+"%"; document.getElementById("knob").style.left=pct+"%"; });
   document.querySelectorAll("#track .tick").forEach(t=>t.classList.toggle("done", actual>=+t.dataset.v));
@@ -332,8 +372,8 @@ function render(prev){
 const TROPHY='<svg class="tro" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v3a6 6 0 0 1-12 0V4Z" stroke="#30d158" stroke-width="1.8" fill="rgba(48,209,88,0.18)"/><path d="M6 5H3.5v1.5A3 3 0 0 0 6 9.4M18 5h2.5v1.5A3 3 0 0 1 18 9.4" stroke="#30d158" stroke-width="1.8"/><path d="M12 13v3m-3 4h6m-5 0 .6-4h2.8l.6 4" stroke="#30d158" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 function updateGoals(){
   const total=Math.floor(goal/STEP);
-  const count=Math.min(Math.floor(actual/STEP), total);
-  document.getElementById("goal-count").textContent=count+" / "+total;
+  const count=Math.floor((actual+1)/STEP);             // keeps counting past the target: 1.05B, 1.1B ...
+  document.getElementById("goal-count").textContent = count<=total ? count+" / "+total : total+" / "+total+" +"+(count-total);
 
   // achieved badges (latest 5, with dates from sheet columns date50, date100 ...)
   const box=document.getElementById("badges");
@@ -348,7 +388,7 @@ function updateGoals(){
 
   // next goal
   const ng=document.getElementById("next-goal");
-  if(count<total){
+  if(true){   // there is always a next 50M goal, including beyond the target
     const next=(count+1)*STEP, prevM=count*STEP;
     const prog=Math.max(0,Math.min((actual-prevM)/STEP,1));
     document.getElementById("next-t").innerHTML=SAR+" "+goalLbl(next);
@@ -362,7 +402,7 @@ function updateGoals(){
   }
 
   // celebrate when a NEW 50M is crossed (not on first load)
-  if(lastCount>=0 && count>lastCount) celebrate(count*STEP, count<total ? (count+1)*STEP : null);
+  if(lastCount>=0 && count>lastCount) celebrate(count*STEP, (count+1)*STEP);
   lastCount=count;
 }
 
@@ -392,6 +432,122 @@ function flashAdd(delta){
   setTimeout(()=>el.classList.remove("show"),4000);
 }
 
+
+/* =================== 1 BILLION VICTORY MODE =================== */
+const FORCE_VICTORY = new URLSearchParams(location.search).get("victory")==="1";  // preview: add ?victory=1 to the URL
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let victoryOn=false;
+const KICKER_DEFAULT = document.getElementById("kicker").innerHTML;
+const COMPLETE_DEFAULT = document.getElementById("complete").innerHTML;
+
+function setVictory(on){
+  if(on===victoryOn) return;
+  victoryOn=on;
+  document.body.classList.toggle("victory", on);
+  document.getElementById("kicker").innerHTML = on ? '✦ '+SAR+' 1 Billion Achieved ✦' : KICKER_DEFAULT;
+  document.getElementById("road").textContent = on ? "Q4 · Mission Accomplished" : "Q4 · Momentum Building";
+  document.getElementById("complete").innerHTML = on ? 'GOAL ACHIEVED<span class="ar">تم تحقيق هدف المليار</span>' : COMPLETE_DEFAULT;
+  if(on && !REDUCED) startMoney(); else stopMoney();
+}
+
+/* ---- money rain: riyal banknotes + spinning gold coins, never stops ---- */
+const SAR_PATHS=["M40 10 V58 Q40 80 18 86","M62 4 V70","M12 50 L90 34","M12 70 L90 54"].map(s=>new Path2D(s));
+let mcv=null, mctx=null, MW=0, MH=0, DPR=1, SC=1, sprites=null, parts=[], moneyOn=false, mraf=null, mLast=0, rainAcc=0, nextBurst=0;
+
+function rr(x,X,Y,w,h,r){ x.beginPath(); x.moveTo(X+r,Y); x.lineTo(X+w-r,Y); x.quadraticCurveTo(X+w,Y,X+w,Y+r); x.lineTo(X+w,Y+h-r); x.quadraticCurveTo(X+w,Y+h,X+w-r,Y+h); x.lineTo(X+r,Y+h); x.quadraticCurveTo(X,Y+h,X,Y+h-r); x.lineTo(X,Y+r); x.quadraticCurveTo(X,Y,X+r,Y); x.closePath(); }
+function drawSarSign(x,cx,cy,size,color,lw){ x.save(); x.translate(cx-size/2,cy-size/2); x.scale(size/100,size/100); x.strokeStyle=color; x.lineWidth=lw; x.lineCap="round"; x.lineJoin="round"; SAR_PATHS.forEach(p=>x.stroke(p)); x.restore(); }
+
+function makeBill(w,h){
+  const c=document.createElement("canvas"); c.width=Math.ceil(w*DPR); c.height=Math.ceil(h*DPR);
+  const x=c.getContext("2d"); x.scale(DPR,DPR); const r=h*0.12;
+  const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,"#6cc98a"); g.addColorStop(0.5,"#2e8b57"); g.addColorStop(1,"#1b6139");
+  rr(x,0,0,w,h,r); x.fillStyle=g; x.fill();
+  x.strokeStyle="rgba(230,255,235,0.55)"; x.lineWidth=Math.max(1,h*0.05); rr(x,h*0.1,h*0.1,w-h*0.2,h*0.8,r*0.6); x.stroke();
+  x.beginPath(); x.ellipse(w/2,h/2,h*0.3,h*0.3,0,0,Math.PI*2); x.fillStyle="rgba(255,255,255,0.18)"; x.fill();
+  drawSarSign(x,w/2,h/2,h*0.42,"#f2fff5",11);
+  x.fillStyle="rgba(240,255,244,0.9)"; x.font="800 "+(h*0.22)+"px Inter, Arial, sans-serif";
+  x.textBaseline="top"; x.textAlign="left"; x.fillText("500",h*0.18,h*0.16);
+  x.textBaseline="bottom"; x.textAlign="right"; x.fillText("500",w-h*0.18,h-h*0.16);
+  return c;
+}
+function makeCoin(s){
+  const c=document.createElement("canvas"); c.width=Math.ceil(s*DPR); c.height=Math.ceil(s*DPR);
+  const x=c.getContext("2d"); x.scale(DPR,DPR); const R=s/2;
+  const g=x.createRadialGradient(R*0.7,R*0.6,R*0.1,R,R,R); g.addColorStop(0,"#fff4b8"); g.addColorStop(0.45,"#FFD34E"); g.addColorStop(0.8,"#d99f17"); g.addColorStop(1,"#946405");
+  x.beginPath(); x.arc(R,R,R*0.98,0,Math.PI*2); x.fillStyle=g; x.fill();
+  x.beginPath(); x.arc(R,R,R*0.76,0,Math.PI*2); x.strokeStyle="rgba(130,85,0,0.55)"; x.lineWidth=Math.max(1,s*0.05); x.stroke();
+  drawSarSign(x,R,R,s*0.5,"#9a6600",12);
+  x.beginPath(); x.arc(R*0.8,R*0.7,R*0.55,Math.PI*1.05,Math.PI*1.55); x.strokeStyle="rgba(255,255,255,0.6)"; x.lineWidth=Math.max(1,s*0.06); x.lineCap="round"; x.stroke();
+  return c;
+}
+
+function setupMoney(){
+  mcv=document.getElementById("money"); mctx=mcv.getContext("2d");
+  DPR=Math.min(window.devicePixelRatio||1,1.5); MW=window.innerWidth; MH=window.innerHeight; SC=MH/1080;
+  mcv.width=Math.round(MW*DPR); mcv.height=Math.round(MH*DPR); mctx.setTransform(DPR,0,0,DPR,0,0);
+  const bw=Math.max(56,Math.min(130,MH*0.08)), bh=bw*0.48, cs=bw*0.46;
+  sprites={bill:makeBill(bw,bh), bw, bh, coin:makeCoin(cs), cs};
+}
+window.addEventListener("resize", ()=>{ if(moneyOn) setupMoney(); });
+
+function rainParticle(){
+  const r=Math.random();
+  const type = r<0.52 ? "bill" : (r<0.88 ? "coin" : "spark");
+  return { type, x:Math.random()*MW, y:-80*SC-Math.random()*60*SC,
+    vx:(Math.random()-0.5)*0.8*SC, vy:(1.6+Math.random()*2.4)*SC, g:0.004*SC,
+    phase:Math.random()*6.28, sway:(18+Math.random()*40)*SC, swaySp:0.02+Math.random()*0.03,
+    rot:(Math.random()-0.5)*0.8, spin:Math.random()*6.28, spinSp:0.06+Math.random()*0.1,
+    scale:0.7+Math.random()*0.55, life:0 };
+}
+function burst(){
+  const pb=document.getElementById("pct-big").getBoundingClientRect();
+  const cx=pb.left+pb.width/2, cy=pb.top+pb.height/2;
+  for(let i=0;i<46 && parts.length<190;i++){
+    const p=rainParticle(); p.type = Math.random()<0.6 ? "coin" : "bill";
+    const a=-Math.PI/2+(Math.random()-0.5)*2.2, sp=(7+Math.random()*9)*SC;
+    p.x=cx+(Math.random()-0.5)*pb.width*0.4; p.y=cy; p.vx=Math.cos(a)*sp; p.vy=Math.sin(a)*sp; p.g=0.2*SC; p.sway=6*SC;
+    parts.push(p);
+  }
+}
+function drawPart(p){
+  const x=p.x+Math.sin(p.phase)*p.sway, y=p.y;
+  mctx.save(); mctx.translate(x,y);
+  if(p.type==="bill"){
+    const flip=Math.cos(p.spin); mctx.rotate(p.rot+Math.sin(p.phase)*0.5);
+    mctx.scale(p.scale, p.scale*(Math.abs(flip)<0.15?(flip<0?-0.15:0.15):flip));
+    mctx.drawImage(sprites.bill,-sprites.bw/2,-sprites.bh/2,sprites.bw,sprites.bh);
+  } else if(p.type==="coin"){
+    const sx=Math.cos(p.spin); mctx.scale(p.scale*(Math.abs(sx)<0.1?0.1:Math.abs(sx)), p.scale);
+    mctx.drawImage(sprites.coin,-sprites.cs/2,-sprites.cs/2,sprites.cs,sprites.cs);
+  } else {
+    const s=(4+3*Math.sin(p.spin*2))*SC*p.scale; mctx.globalAlpha=0.6+0.4*Math.sin(p.spin*3);
+    mctx.fillStyle="#FFE38A"; mctx.beginPath();
+    mctx.moveTo(0,-s*2); mctx.lineTo(s*0.5,-s*0.5); mctx.lineTo(s*2,0); mctx.lineTo(s*0.5,s*0.5); mctx.lineTo(0,s*2); mctx.lineTo(-s*0.5,s*0.5); mctx.lineTo(-s*2,0); mctx.lineTo(-s*0.5,-s*0.5); mctx.closePath(); mctx.fill();
+  }
+  mctx.restore();
+}
+function moneyTick(t){
+  if(!moneyOn) return;
+  const dt=Math.min(3, (t-mLast)/16.67); mLast=t;
+  rainAcc+=dt; while(rainAcc>4.2){ rainAcc-=4.2; if(parts.length<130) parts.push(rainParticle()); }   // ~14 new pieces per second, forever
+  if(t>nextBurst){ burst(); nextBurst=t+9000+Math.random()*4000; }                                     // fountain of coins every ~10s
+  mctx.clearRect(0,0,MW,MH);
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.vy+=p.g*dt; if(p.vy>6*SC && p.g>0.05*SC){ p.g=0.004*SC; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.phase+=p.swaySp*dt; p.spin+=p.spinSp*dt;
+    if(p.y>MH+120*SC || p.x<-200 || p.x>MW+200){ parts.splice(i,1); continue; }
+    drawPart(p);
+  }
+  mraf=requestAnimationFrame(moneyTick);
+}
+function startMoney(){
+  if(moneyOn) return; moneyOn=true; setupMoney();
+  parts=[]; for(let i=0;i<40;i++){ const p=rainParticle(); p.y=Math.random()*MH; parts.push(p); }   // screen starts already full of money
+  mLast=performance.now(); nextBurst=mLast+600; mraf=requestAnimationFrame(moneyTick);
+}
+function stopMoney(){ moneyOn=false; if(mraf) cancelAnimationFrame(mraf); parts=[]; if(mctx) mctx.clearRect(0,0,MW,MH); }
+
 /* ---------- countdown ---------- */
 function quarterEndDate(now){ if(QUARTER_END){const d=new Date(QUARTER_END+"T23:59:59"); if(!isNaN(d))return d;} const q=Math.floor(now.getMonth()/3); return new Date(now.getFullYear(), q*3+3, 0, 23,59,59); }
 const pad2=n=>String(n).padStart(2,"0");
@@ -417,7 +573,7 @@ let lastSnap="";
 function apply(row){
   const a=num(row.actual);
   if(isNaN(a)){ setStatus("err","Can't read the 'actual' cell"); return; }
-  setStatus("ok","Live · "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
+  setStatus("ok","Live · v1B-gold · "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
   const t=num(row.target);
   const newGoal=(!isNaN(t)&&t>0)?t:DEFAULT_GOAL;
   const newVals={oct:num(row.oct),nov:num(row.nov),dec:num(row.dec),today:num(row.last24h),thisweek:num(row.thisweek),lastweek:num(row.lastweek)};
@@ -447,6 +603,7 @@ async function sync(){ try{ await fetchCsv(); } catch(e){ try{ await fetchJsonp(
 updateCountdown(); setInterval(updateCountdown,1000);
 buildTicks();
 if(document.fonts && document.fonts.ready){ document.fonts.ready.then(buildOrbits); } else { buildOrbits(); }
+if(FORCE_VICTORY) setVictory(true);   // preview mode starts at once, even before the sheet loads
 setStatus("","Connecting…");
 sync(); setInterval(sync, POLL_SECONDS*1000);
 </script>
